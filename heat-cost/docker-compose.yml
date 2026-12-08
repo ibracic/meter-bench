@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: heat
+      POSTGRES_USER: heat
+      POSTGRES_PASSWORD: heat
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U heat -d heat"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  app:
+    build:
+      context: docker
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    volumes:
+      - .:/app
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: heat
+      DB_USERNAME: heat
+      DB_PASSWORD: heat
+      PHP_CLI_SERVER_WORKERS: 4
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # Waits for `make up` to install dependencies on a fresh clone.
+    command: sh -c 'until [ -f vendor/autoload.php ] && [ -f .env ]; do sleep 2; done; exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload'

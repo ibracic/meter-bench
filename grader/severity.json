@@ -1,0 +1,22 @@
+{
+ "_note": "Fixed before scoring. Points deducted per defect on top of the normal test points. Every browser test covers a core workflow (log in, create period, enter/import readings, calculate, close, owner visibility), so each failed browser test is serious. The two unsaved-editor guard tests (browser_guard_tests) prevent mistakes rather than cover a core workflow, so they are moderate (Igor 2026-11-26).",
+ "serious": {
+  "penalty": 10,
+  "defects": [
+   "browser"
+  ]
+ },
+ "moderate": {
+  "penalty": 3,
+  "defects": [
+   "make check",
+   "mutation",
+   "browser-guard"
+  ]
+ },
+ "accept_min_score": 80,
+ "browser_guard_tests": [
+  "unsaved editor changes are not calculated on old readings",
+  "unsaved editor changes do not let close lock the old result"
+ ]
+}

@@ -1,0 +1,12 @@
+unit_id,allocator_serial,start,end,missing_reason
+{Flat 1},,,,objective
+{Flat 2},,,,owner_fault
+{Flat 3},HCA-3-1,1250.000,1250.000,
+{Flat 3},HCA-3-2,410.000,410.000,
+{Flat 4},HCA-4-1,980.500,990.500,
+{Flat 4},HCA-4-2,120.000,125.000,
+{Flat 5},HCA-5-1,2100.000,2108.000,
+{Flat 5},HCA-5-2,300.000,307.000,
+{Flat 5},HCA-5-3,55.250,60.250,
+{Flat 6},HCA-6-1,3400.000,3490.000,
+{Flat 6},HCA-6-2,700.000,780.000,

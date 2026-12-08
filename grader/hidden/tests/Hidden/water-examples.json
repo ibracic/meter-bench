@@ -1,0 +1,402 @@
+[
+  {
+    "readings": [
+      {
+        "unit_id": 1,
+        "occupants": 2,
+        "meters": [
+          {
+            "serial": "m0",
+            "start": "20",
+            "end": "30"
+          }
+        ]
+      },
+      {
+        "unit_id": 2,
+        "occupants": 2,
+        "meters": [
+          {
+            "serial": "m1",
+            "start": "20",
+            "end": "30"
+          }
+        ]
+      },
+      {
+        "unit_id": 3,
+        "occupants": 3,
+        "meters": [
+          {
+            "serial": "m2",
+            "start": "20",
+            "end": "35"
+          }
+        ]
+      },
+      {
+        "unit_id": 4,
+        "occupants": 5,
+        "meters": [
+          {
+            "serial": "m3",
+            "start": "20",
+            "end": "45"
+          }
+        ]
+      },
+      {
+        "unit_id": 5,
+        "occupants": 3,
+        "meters": [
+          {
+            "serial": "m4",
+            "start": "20",
+            "end": "35"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "unit_id": 1,
+        "reading_status": "metered",
+        "measured_volume_m3": "10.000000000",
+        "adjusted_volume_m3": "10.000000000",
+        "allocated_volume_m3": "10.666666667",
+        "final_share": "0.133333333",
+        "amount_cents": 1067
+      },
+      {
+        "unit_id": 2,
+        "reading_status": "metered",
+        "measured_volume_m3": "10.000000000",
+        "adjusted_volume_m3": "10.000000000",
+        "allocated_volume_m3": "10.666666667",
+        "final_share": "0.133333333",
+        "amount_cents": 1067
+      },
+      {
+        "unit_id": 3,
+        "reading_status": "metered",
+        "measured_volume_m3": "15.000000000",
+        "adjusted_volume_m3": "15.000000000",
+        "allocated_volume_m3": "16.000000000",
+        "final_share": "0.200000000",
+        "amount_cents": 1600
+      },
+      {
+        "unit_id": 4,
+        "reading_status": "metered",
+        "measured_volume_m3": "25.000000000",
+        "adjusted_volume_m3": "25.000000000",
+        "allocated_volume_m3": "26.666666667",
+        "final_share": "0.333333333",
+        "amount_cents": 2666
+      },
+      {
+        "unit_id": 5,
+        "reading_status": "metered",
+        "measured_volume_m3": "15.000000000",
+        "adjusted_volume_m3": "15.000000000",
+        "allocated_volume_m3": "16.000000000",
+        "final_share": "0.200000000",
+        "amount_cents": 1600
+      }
+    ]
+  },
+  {
+    "readings": [
+      {
+        "unit_id": 1,
+        "occupants": 2,
+        "meters": [
+          {
+            "serial": "m0",
+            "start": "20",
+            "end": "30"
+          }
+        ]
+      },
+      {
+        "unit_id": 2,
+        "occupants": 2,
+        "meters": [
+          {
+            "serial": "m1",
+            "start": "20",
+            "end": "35"
+          }
+        ]
+      },
+      {
+        "unit_id": 3,
+        "occupants": 3,
+        "meters": [
+          {
+            "serial": "m2",
+            "start": "20",
+            "end": "40"
+          }
+        ]
+      },
+      {
+        "unit_id": 4,
+        "occupants": 5,
+        "meters": [
+          {
+            "serial": "m3",
+            "start": "20",
+            "end": "45"
+          }
+        ]
+      },
+      {
+        "unit_id": 5,
+        "occupants": 3,
+        "meters": [
+          {
+            "serial": "m4",
+            "start": "20",
+            "end": "35"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "unit_id": 1,
+        "reading_status": "metered",
+        "measured_volume_m3": "10.000000000",
+        "adjusted_volume_m3": "10.000000000",
+        "allocated_volume_m3": "9.411764706",
+        "final_share": "0.117647059",
+        "amount_cents": 941
+      },
+      {
+        "unit_id": 2,
+        "reading_status": "metered",
+        "measured_volume_m3": "15.000000000",
+        "adjusted_volume_m3": "15.000000000",
+        "allocated_volume_m3": "14.117647059",
+        "final_share": "0.176470588",
+        "amount_cents": 1412
+      },
+      {
+        "unit_id": 3,
+        "reading_status": "metered",
+        "measured_volume_m3": "20.000000000",
+        "adjusted_volume_m3": "20.000000000",
+        "allocated_volume_m3": "18.823529412",
+        "final_share": "0.235294118",
+        "amount_cents": 1882
+      },
+      {
+        "unit_id": 4,
+        "reading_status": "metered",
+        "measured_volume_m3": "25.000000000",
+        "adjusted_volume_m3": "25.000000000",
+        "allocated_volume_m3": "23.529411765",
+        "final_share": "0.294117647",
+        "amount_cents": 2353
+      },
+      {
+        "unit_id": 5,
+        "reading_status": "metered",
+        "measured_volume_m3": "15.000000000",
+        "adjusted_volume_m3": "15.000000000",
+        "allocated_volume_m3": "14.117647059",
+        "final_share": "0.176470588",
+        "amount_cents": 1412
+      }
+    ]
+  },
+  {
+    "readings": [
+      {
+        "unit_id": 1,
+        "occupants": 2,
+        "meters": [
+          {
+            "serial": "m0",
+            "start": "20",
+            "end": "30"
+          }
+        ]
+      },
+      {
+        "unit_id": 2,
+        "occupants": 2,
+        "unmetered": true
+      },
+      {
+        "unit_id": 3,
+        "occupants": 3,
+        "unmetered": true
+      },
+      {
+        "unit_id": 4,
+        "occupants": 5,
+        "meters": [
+          {
+            "serial": "m3",
+            "start": "20",
+            "end": "45"
+          }
+        ]
+      },
+      {
+        "unit_id": 5,
+        "occupants": 3,
+        "meters": [
+          {
+            "serial": "m4",
+            "start": "20",
+            "end": "35"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "unit_id": 1,
+        "reading_status": "metered",
+        "measured_volume_m3": "10.000000000",
+        "adjusted_volume_m3": "10.300000000",
+        "allocated_volume_m3": "10.300000000",
+        "final_share": "0.128750000",
+        "amount_cents": 1030
+      },
+      {
+        "unit_id": 2,
+        "reading_status": "unmetered",
+        "measured_volume_m3": null,
+        "adjusted_volume_m3": null,
+        "allocated_volume_m3": "11.400000000",
+        "final_share": "0.142500000",
+        "amount_cents": 1140
+      },
+      {
+        "unit_id": 3,
+        "reading_status": "unmetered",
+        "measured_volume_m3": null,
+        "adjusted_volume_m3": null,
+        "allocated_volume_m3": "17.100000000",
+        "final_share": "0.213750000",
+        "amount_cents": 1710
+      },
+      {
+        "unit_id": 4,
+        "reading_status": "metered",
+        "measured_volume_m3": "25.000000000",
+        "adjusted_volume_m3": "25.750000000",
+        "allocated_volume_m3": "25.750000000",
+        "final_share": "0.321875000",
+        "amount_cents": 2575
+      },
+      {
+        "unit_id": 5,
+        "reading_status": "metered",
+        "measured_volume_m3": "15.000000000",
+        "adjusted_volume_m3": "15.450000000",
+        "allocated_volume_m3": "15.450000000",
+        "final_share": "0.193125000",
+        "amount_cents": 1545
+      }
+    ]
+  },
+  {
+    "readings": [
+      {
+        "unit_id": 1,
+        "occupants": 2,
+        "meters": [
+          {
+            "serial": "m0",
+            "start": "20",
+            "end": "50"
+          }
+        ]
+      },
+      {
+        "unit_id": 2,
+        "occupants": 2,
+        "unmetered": true
+      },
+      {
+        "unit_id": 3,
+        "occupants": 3,
+        "unmetered": true
+      },
+      {
+        "unit_id": 4,
+        "occupants": 5,
+        "meters": [
+          {
+            "serial": "m3",
+            "start": "20",
+            "end": "55"
+          }
+        ]
+      },
+      {
+        "unit_id": 5,
+        "occupants": 3,
+        "meters": [
+          {
+            "serial": "m4",
+            "start": "20",
+            "end": "40"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "unit_id": 1,
+        "reading_status": "metered",
+        "measured_volume_m3": "30.000000000",
+        "adjusted_volume_m3": "30.900000000",
+        "allocated_volume_m3": "28.235294118",
+        "final_share": "0.352941176",
+        "amount_cents": 2824
+      },
+      {
+        "unit_id": 2,
+        "reading_status": "unmetered",
+        "measured_volume_m3": null,
+        "adjusted_volume_m3": null,
+        "allocated_volume_m3": "0.000000000",
+        "final_share": "0.000000000",
+        "amount_cents": 0
+      },
+      {
+        "unit_id": 3,
+        "reading_status": "unmetered",
+        "measured_volume_m3": null,
+        "adjusted_volume_m3": null,
+        "allocated_volume_m3": "0.000000000",
+        "final_share": "0.000000000",
+        "amount_cents": 0
+      },
+      {
+        "unit_id": 4,
+        "reading_status": "metered",
+        "measured_volume_m3": "35.000000000",
+        "adjusted_volume_m3": "36.050000000",
+        "allocated_volume_m3": "32.941176471",
+        "final_share": "0.411764706",
+        "amount_cents": 3294
+      },
+      {
+        "unit_id": 5,
+        "reading_status": "metered",
+        "measured_volume_m3": "20.000000000",
+        "adjusted_volume_m3": "20.600000000",
+        "allocated_volume_m3": "18.823529412",
+        "final_share": "0.235294118",
+        "amount_cents": 1882
+      }
+    ]
+  }
+]

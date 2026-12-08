@@ -1,0 +1,7 @@
+# Grader-side: always serve the candidate with 4 PHP workers during the race check,
+# whatever the candidate did to its own compose file (docs/robustness.md).
+services:
+  app:
+    environment:
+      PHP_CLI_SERVER_WORKERS: 4
+    command: sh -c 'exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload'

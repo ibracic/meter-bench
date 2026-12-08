@@ -1,0 +1,29 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "vite",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@inertiajs/react": "^3.7.1",
+        "@mantine/core": "^9.6.3",
+        "@mantine/hooks": "^9.6.3",
+        "@mantine/notifications": "^9.6.3",
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0"
+    },
+    "devDependencies": {
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.1.1",
+        "laravel-vite-plugin": "^3.2.0",
+        "postcss": "^8.5.28",
+        "postcss-preset-mantine": "^1.18.0",
+        "postcss-simple-vars": "^7.0.1",
+        "typescript": "^7.0.2",
+        "vite": "^8.3.1"
+    }
+}
