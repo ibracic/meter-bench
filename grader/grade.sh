@@ -3,20 +3,35 @@
 # Runs `make check` and the hidden suite inside the candidate's Docker stack, writes scorecard.json.
 set -uo pipefail
 GRADER="$(cd "$(dirname "$0")" && pwd)"
-APP="$(cd "$1" && pwd)"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
-cd "$APP"
-export APP_PORT="${APP_PORT:-8000}"
-remove_hidden() { rm -rf "$APP/tests/Hidden" "$APP/phpunit.grader.xml"; }
-cleanup() { remove_hidden; [ "${GRADE_KEEP_STACK:-}" = yes ] || docker compose down -v >/dev/null 2>&1; }
+die() { echo "$*" >&2; exit 4; }
+[[ $# == 2 && -n $1 && -n $2 ]] || die 'usage: grade.sh candidate new-output-dir'
+APP=$(cd -- "$1" && pwd -P) || die 'invalid candidate'
+[[ -f $APP/Makefile && -f $APP/artisan && -f $APP/docker-compose.yml && -d $APP/tests && ! -L $APP/tests ]] || die 'invalid candidate layout'
+[[ -n ${STARTER_DIR:-} ]] || die 'set STARTER_DIR'
+STARTER_DIR=$(cd -- "$STARTER_DIR" && pwd -P) || die 'invalid starter'
+[[ -d $STARTER_DIR/app && $APP != "$STARTER_DIR" ]] || die 'use a disposable candidate copy'
+export STARTER_DIR APP_PORT="${APP_PORT:-19500}"
+[[ $APP_PORT =~ ^[1-9][0-9]{0,4}$ ]] && (( APP_PORT <= 65535 )) || die 'invalid port'
+if (exec 3<>/dev/tcp/127.0.0.1/"$APP_PORT") 2>/dev/null; then die "port $APP_PORT already in use"; fi
+for path in "$APP/tests/Hidden" "$APP/phpunit.grader.xml"; do [[ ! -e $path && ! -L $path ]] || die "reserved path exists: $path"; done
+# Never adopt a caller's existing project. Random suffix isolates concurrent trials.
+export COMPOSE_PROJECT_NAME="meterbench-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+[[ $COMPOSE_PROJECT_NAME =~ ^meterbench-[0-9a-f]{32}$ ]] || die 'project allocation failed'
+OUT=$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).absolute().resolve())' "$2") || die 'invalid output'
+[[ $OUT != "$APP"/* && $OUT != "$STARTER_DIR"/* && ! -L $2 ]] || die 'output must be separate'
+mkdir -- "$OUT" || die 'supply a new output directory under an existing parent'
+cd "$APP" || exit 4
+injected=0
+remove_hidden() { if (( injected )); then rm -rf "$APP/tests/Hidden" "$APP/phpunit.grader.xml"; injected=0; fi; }
+cleanup() { remove_hidden; [ "${GRADE_KEEP_STACK:-}" = yes ] || docker compose down -v >/dev/null; }
 trap cleanup EXIT
-# Fail closed if another stack already holds the port: browser tests would otherwise hit the wrong app.
-if (exec 3<>/dev/tcp/127.0.0.1/"$APP_PORT") 2>/dev/null; then echo "port $APP_PORT already in use; refusing to grade" | tee "$OUT/port-conflict.log"; exit 4; fi
-
-make up > "$OUT/make-up.log" 2>&1; echo "make up rc=$?" | tee -a "$OUT/make-up.log"
+printf '%s\n' "$COMPOSE_PROJECT_NAME" > "$OUT/compose-project.txt"
+make up > "$OUT/make-up.log" 2>&1 || die 'make up failed; see make-up.log'
 make check > "$OUT/make-check.log" 2>&1; CHECK_RC=$?
 echo "make check rc=$CHECK_RC"
 
-remove_hidden
+for path in "$APP/tests/Hidden" "$APP/phpunit.grader.xml"; do [[ ! -e $path && ! -L $path ]] || die "reserved path exists: $path"; done
+injected=1
 cp -r "$GRADER/hidden/tests/Hidden" "$APP/tests/Hidden"
 cp "$GRADER/hidden/phpunit.grader.xml" "$APP/phpunit.grader.xml"
 docker compose exec -T app sh -c 'composer dump-autoload -q && php vendor/bin/pest -c phpunit.grader.xml --log-junit storage/logs/grader-junit.xml' > "$OUT/hidden.log" 2>&1
@@ -38,7 +53,7 @@ make fresh > "$OUT/make-fresh.log" 2>&1
   npx playwright test > "$OUT/ui.log" 2>&1)
 echo "ui rc=$?"
 
-# UX measurements (benchmark v2): reporting only, never affects the score or acceptance.
+# Measured UX contributes up to 10 points. The separate live review contributes 10 more; neither gates acceptance.
 (cd "$GRADER/ui" && BASE_URL="http://localhost:$APP_PORT" UX_OUT="$OUT/ux" UX_ARTIFACTS="$OUT/ux-artifacts" \
   npx playwright test -c ux/playwright.config.js > "$OUT/ux.log" 2>&1)
 echo "ux rc=$?"
@@ -52,6 +67,4 @@ for i in $(seq 1 30); do curl -fs -o /dev/null "http://localhost:$APP_PORT/login
 echo "race rc=$?"
 python3 "$GRADER/race/merge.py" "$OUT/junit.xml" "$OUT/race-junit.xml"
 
-SCORE_CMD="python3 \"$GRADER/score.py\" \"$OUT/junit.xml\" $CHECK_RC \"$OUT/scorecard.json\" \"$OUT/ui-junit.xml\" \"$OUT/mutation.json\" \"$OUT/ux\""
-echo "$SCORE_CMD" > "$OUT/score-cmd.sh"  # re-run after blind UX judging (uxjudge/judge-batch.sh)
-eval "$SCORE_CMD"
+python3 "$GRADER/score.py" "$OUT/junit.xml" "$CHECK_RC" "$OUT/scorecard.json" "$OUT/ui-junit.xml" "$OUT/mutation.json" "$OUT/ux"

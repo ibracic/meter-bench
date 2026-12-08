@@ -8,10 +8,10 @@ Give the agent only a copy of `heat-cost/`, not the grader. Keep the original un
 
 ```sh
 (cd grader/ui && npm ci && npx playwright install chromium)
-STARTER_DIR="$PWD/heat-cost" APP_PORT=19500 COMPOSE_PROJECT_NAME=meterbenchtrial bash grader/grade.sh /absolute/path/to/disposable-candidate "$PWD/output"
+STARTER_DIR="$PWD/heat-cost" APP_PORT=19500 bash grader/grade.sh /absolute/path/to/disposable-candidate "$PWD/output"
 ```
 
-Use a new output directory and unused port and Compose project for each trial. The grader runs candidate code, resets the database and removes the test stack and its volumes. Do not point it at a live application. Read `output/scorecard.json` for acceptance and the component logs for missing evidence. A new automated run does not reproduce the historical browser review.
+Use a new output directory and unused port for each trial. The grader chooses a fresh Compose project for each trial. The grader runs candidate code, resets the database and removes the test stack and its volumes. Do not point it at a live application. Read `output/scorecard.json` for acceptance and the component logs for missing evidence. A new automated run does not reproduce the historical browser review.
 
 ## How to read the score
 
