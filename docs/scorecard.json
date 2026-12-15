@@ -1,0 +1,16 @@
+{
+  "grading_complete": true,
+  "accepted": true,
+  "functional_score": 84.51,
+  "browser_passed": false,
+  "defects": [
+    {
+      "name": "browser: ui editor shows imported readings without reload",
+      "severity": "serious",
+      "penalty": 10
+    }
+  ],
+  "raw_score": 84.96,
+  "penalty": 10,
+  "hidden_score": 74.96
+}
