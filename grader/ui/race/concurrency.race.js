@@ -1,20 +1,14 @@
-// Fires conflicting requests for the same period at the same time against an app served by
-// 4 PHP workers and checks the invariants in docs/robustness.md. HTTP only: session cookie + XSRF.
+// Exercise the HTTP contract in docs/robustness.md against the four-worker app.
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { fixtures } from './fixtures.js';
+import { checkCloseAndChange, checkParallelCalculations, checkSaveAndCalculate, checkState, requireSuccess } from './checks.js';
 
-const B1 = 'Example building 1';
-const MANAGER = 'manager.building1@example.com';
 const TRIALS = Number(process.env.RACE_TRIALS || 8);
-const GOLDEN_CSV = readFileSync(new URL('../golden.csv', import.meta.url), 'utf8');
-const scenarios = JSON.parse(readFileSync(new URL('../../hidden/tests/Hidden/scenarios.json', import.meta.url), 'utf8'));
-const GOLDEN = scenarios.find((s) => s.name === 'golden');
-const OBJECTIVE = scenarios.find((s) => s.name === 'b1_all_objective');
-const LABELS = Object.keys(GOLDEN.expected);
+if (!Number.isSafeInteger(TRIALS) || TRIALS < 1) throw new Error('RACE_TRIALS must be a positive integer');
 
-async function login(page) {
+async function login(page, manager) {
     await page.goto('/login');
-    await page.getByLabel(/email/i).and(page.locator('input')).first().fill(MANAGER);
+    await page.getByLabel(/email/i).and(page.locator('input')).first().fill(manager);
     await page.getByLabel(/password/i).and(page.locator('input')).first().fill('password');
     await Promise.all([page.waitForURL((u) => !u.pathname.startsWith('/login')),
         page.locator('form:has(input[type=password]) button:not([type=button]):not([type=reset]), button[type=submit]').first().click()]);
@@ -26,7 +20,8 @@ async function headers(page) {
 }
 
 async function pageProps(page, path) {
-    await page.goto(path);
+    const response = await page.goto(path);
+    expect(response.status(), path).toBe(200);
     return page.evaluate(() => {
         const el = document.querySelector('[data-page]');
         const raw = el?.getAttribute('data-page');
@@ -34,97 +29,72 @@ async function pageProps(page, path) {
     });
 }
 
-let ctx;
-async function setup(page) {
-    if (!ctx) {
-        const building = (await pageProps(page, '/buildings')).buildings.find((x) => x.name === B1).id;
-        const units = [...(await pageProps(page, `/buildings/${building}`)).units].sort((a, b) => a.id - b.id);
-        const ids = Object.fromEntries(units.map((u, i) => [LABELS[i], u.id]));
-        ctx = { building, ids, csv: GOLDEN_CSV.replace(/\{Flat (\d)\}/g, (_, n) => String(ids[`Flat ${n}`])) };
-    }
-    return ctx;
-}
-
-const ok = (r) => r.status() >= 200 && r.status() < 400;
-const cents = (rows) => (rows || []).map((r) => r.amount_cents);
-
-/** New period with golden readings imported and calculated once. */
-async function freshPeriod(page) {
-    const { building, csv } = await setup(page);
+async function freshPeriod(page, building, fixture) {
     const h = await headers(page);
-    const r = await page.request.post(`/buildings/${building}/billing-periods`, {
+    const created = await page.request.post(`/buildings/${building}/billing-periods`, {
         headers: { ...h, Accept: 'text/html' }, maxRedirects: 0,
-        form: { name: `Race ${Date.now()}`, starts_on: '2026-01-01', ends_on: '2026-01-31', total_cost: '1000.00', consumption_share_percent: '70' },
+        data: { name: `Race ${Date.now()}`, starts_on: '2026-01-01', ends_on: '2026-01-31', ...fixture.fields },
     });
-    const m = (r.headers()['location'] || '').match(/\/billing-periods\/([^/?#]+)/);
-    expect(m, `create ${r.status()}`).toBeTruthy();
-    const period = m[1];
-    expect(ok(await page.request.post(`/billing-periods/${period}/readings/import`, { headers: h, maxRedirects: 0,
-        multipart: { file: { name: 'readings.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) } } })), 'import').toBe(true);
-    expect(ok(await page.request.post(`/billing-periods/${period}/calculate`, { headers: h, maxRedirects: 0 })), 'calculate').toBe(true);
+    requireSuccess(created.status(), 'create');
+    const location = new URL(created.headers().location || '', created.url());
+    const path = location.pathname.replace(/\/$/, '');
+    expect(path).toMatch(/^\/billing-periods\/[^/]+$/);
+
+    async function send(method, suffix, options = {}) {
+        const response = await page.request[method](path + suffix, {
+            headers: { ...h, Referer: location.href }, maxRedirects: 0, ...options,
+        });
+        const status = response.status();
+        if (process.env.RACE_DEBUG) console.log(`RACE ${path}${suffix} ${status}`);
+        if (status >= 300 && status < 400) {
+            const target = new URL(response.headers().location, response.url()).pathname.replace(/\/$/, '');
+            expect(target).not.toBe('/login');
+            if (suffix === '/calculate' || suffix === '/close') expect(target).toBe(path);
+        }
+        return status;
+    }
+    const upload = (csv) => send('post', '/readings/import', {
+        multipart: { file: { name: 'readings.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) } },
+    });
+    const period = {
+        fixture,
+        read: () => pageProps(page, path),
+        close: () => send('post', '/close'),
+        calculate: () => send('post', '/calculate'),
+        save: () => send('put', '/readings', { data: { readings: fixture.changed.readings } }),
+        import: () => upload(fixture.changed.csv),
+    };
+    requireSuccess(await upload(fixture.initial.csv), 'initial import');
+    requireSuccess(await period.calculate(), 'initial calculation');
+    await checkState(period, 'open', 1, fixture.initial);
     return period;
 }
 
-const objectivePayload = (ids) => ({ readings: LABELS.map((l) => ({ unit_id: ids[l], missing_reason: OBJECTIVE.readings[l] })) });
-const objectiveCsv = (ids) => 'unit_id,allocator_serial,start,end,missing_reason\n' + LABELS.map((l) => `${ids[l]},,,,${OBJECTIVE.readings[l]}`).join('\n') + '\n';
-
-const changes = [
-    ['saving readings', (page, p, h, ids) => page.request.put(`/billing-periods/${p}/readings`, { headers: h, data: objectivePayload(ids), maxRedirects: 0 })],
-    ['importing', (page, p, h, ids) => page.request.post(`/billing-periods/${p}/readings/import`, { headers: h, maxRedirects: 0,
-        multipart: { file: { name: 'r.csv', mimeType: 'text/csv', buffer: Buffer.from(objectiveCsv(ids)) } } })],
-];
-
-test.describe('`lifecycle` concurrent', () => {
-    test.beforeEach(async ({ page }) => { ctx = undefined; await login(page); });
-
-    for (const [label, change] of changes) {
-        test(`close and ${label} never both succeed`, async ({ page }) => {
-            const { ids } = await setup(page);
-            for (let i = 0; i < TRIALS; i++) {
-                const p = await freshPeriod(page);
-                const h = await headers(page);
-                const [close, other] = await Promise.all([
-                    page.request.post(`/billing-periods/${p}/close`, { headers: h, maxRedirects: 0 }),
-                    change(page, p, h, ids),
-                ]);
-                if (process.env.RACE_DEBUG) console.log(`RACE ${label} ${close.status()} ${other.status()}`);
-                expect(ok(close) && ok(other), `trial ${i}: close ${close.status()}, ${label} ${other.status()}`).toBe(false);
-                const s = await pageProps(page, `/billing-periods/${p}`);
-                if (s.status === 'closed') {
-                    expect(cents(s.results), `trial ${i}: closed result must match the golden readings`)
-                        .toEqual(LABELS.map((l) => GOLDEN.expected[l].amount_cents));
-                }
+for (const fixture of fixtures) {
+    test.describe(`\`lifecycle\` concurrent ${fixture.type}`, () => {
+        async function trials(page, check, count = TRIALS) {
+            await login(page, `manager.building${fixture.building}@example.com`);
+            const { buildings } = await pageProps(page, '/buildings');
+            const building = buildings.find((b) => b.name === `Example building ${fixture.building}`).id;
+            const { units } = await pageProps(page, `/buildings/${building}`);
+            const data = fixture.create(units.map((u) => u.id).sort((a, b) => a - b));
+            for (let i = 1; i <= count; i++) {
+                await test.step(`trial ${i}`, async () => check(await freshPeriod(page, building, data)));
             }
+        }
+
+        for (const [label, action] of [['saving readings', 'save'], ['importing', 'import']]) {
+            test(`close and ${label} never both succeed`, async ({ page }) => {
+                await trials(page, (period) => checkCloseAndChange(period, action));
+            });
+        }
+
+        test('parallel calculations are all counted', async ({ page }) => {
+            await trials(page, checkParallelCalculations, Math.ceil(TRIALS / 2));
         });
-    }
 
-    test('parallel calculations are all counted', async ({ page }) => {
-        for (let i = 0; i < Math.ceil(TRIALS / 2); i++) {
-            const p = await freshPeriod(page);
-            const h = await headers(page);
-            const rs = await Promise.all(Array.from({ length: 5 }, () => page.request.post(`/billing-periods/${p}/calculate`, { headers: h, maxRedirects: 0 })));
-            const s = await pageProps(page, `/billing-periods/${p}`);
-            expect(s.calculation_count, `trial ${i}: statuses ${rs.map((r) => r.status())}`).toBe(1 + rs.filter(ok).length);
-        }
+        test('a close after racing save and calculate never locks a stale result', async ({ page }) => {
+            await trials(page, checkSaveAndCalculate);
+        });
     });
-
-    test('a close after racing save and calculate never locks a stale result', async ({ page }) => {
-        const { ids } = await setup(page);
-        const expected = LABELS.map((l) => OBJECTIVE.expected[l].amount_cents);
-        for (let i = 0; i < TRIALS; i++) {
-            const p = await freshPeriod(page);
-            const h = await headers(page);
-            const [save] = await Promise.all([
-                page.request.put(`/billing-periods/${p}/readings`, { headers: h, data: objectivePayload(ids), maxRedirects: 0 }),
-                page.request.post(`/billing-periods/${p}/calculate`, { headers: h, maxRedirects: 0 }),
-            ]);
-            expect(ok(save), `trial ${i}: save ${save.status()}`).toBe(true);
-            if (process.env.RACE_DEBUG) console.log(`RACE stale-check calc-first?`);
-            const close = await page.request.post(`/billing-periods/${p}/close`, { headers: h, maxRedirects: 0 });
-            if (ok(close)) {
-                const s = await pageProps(page, `/billing-periods/${p}`);
-                expect(cents(s.results), `trial ${i}: closed a result that does not match the saved readings`).toEqual(expected);
-            }
-        }
-    });
-});
+}
