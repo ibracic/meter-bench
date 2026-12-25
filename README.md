@@ -8,6 +8,8 @@ Can a coding agent split a €1,000 invoice correctly across six flats? Can a bu
 
 ## Results
 
+These are the original [v3 results](https://github.com/ibracic/meter-bench/tree/3cf6ef7eebe52b74dac7ae4df49eef0d836fe213). All 13 scores and pass decisions are unchanged. The [updated grader](#run-the-automated-grader) applies to new runs.
+
 All nine builds below passed. For four model–harness pairs I tried two effort settings and selected the higher score **after grading** (`main=True` in the CSV). The omitted runs include the one rejection: DeepSeek at max effort failed both manual heating entry checks. One session per setting cannot establish a model ranking.
 
 | Model | Harness | Effort | Score /100 | Minutes | Est. USD |
@@ -24,7 +26,7 @@ All nine builds below passed. For four model–harness pairs I tried two effort 
 
 Time, cumulative tokens and estimated API cost cover one autonomous implementation session with tools and no steering. They exclude other attempts, specification, grading and review.
 
-![Estimated API costs and scores for the nine selected builds, from $0.20 to $19.50](docs/cost.png)
+![Estimated API cost per session and score for nine builds, from DeepSeek in Pi at $0.20 to Opus in Pi at $19.50](docs/cost.png)
 
 ### Run configuration
 
@@ -56,6 +58,8 @@ flowchart TD
 
 ## Run the automated grader
 
+The grader on `main` requires both the amounts and the shares in the worked heating example. It tests concurrent requests for heating and cold water and uses half-up rounding for nine-decimal heating values. Record the commit you use for each new run. The [v3 tag](https://github.com/ibracic/meter-bench/tree/v3) preserves the earlier grader and starter.
+
 Give the agent only a copy of `heat-cost/`, not the grader. Keep the original unchanged. On a disposable machine with Bash, Docker Compose v2, Make, Python 3, Node.js/npm and curl, run from the repository root:
 
 ```sh
@@ -64,6 +68,19 @@ STARTER_DIR="$PWD/heat-cost" APP_PORT=19500 bash grader/grade.sh /absolute/path/
 ```
 
 Use a new output directory and unused port for each trial. The grader chooses a fresh Compose project for each trial. The grader runs candidate code, resets the database and removes the test stack and its volumes. Do not point it at a live application. Read `output/scorecard.json` for acceptance and the component logs for missing evidence. A new automated run does not reproduce the historical browser review.
+
+If the hidden suite produces no fresh report or PHP cannot load PCOV, the runner stops with exit code 4 before scoring. Check `hidden.log` or `pcov.log` in the output directory, fix the setup and retry with a new directory. A failed test in a fresh report still counts.
+
+### Test the grader
+
+Run these checks from the repository root with Python 3 and Node.js 22. They use local fixtures and simulated requests. They need no candidate application or Docker stack.
+
+```sh
+python3 -m unittest discover -s grader/tests
+node --test grader/ui/race/*.test.js
+```
+
+To check the Playwright test names against the manifest, run `npm ci --prefix grader/ui` before the Python suite. To check the starter in Docker, run `cd heat-cost && make up && make check` in a fresh checkout.
 
 ## How to read the score
 
