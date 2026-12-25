@@ -106,10 +106,14 @@
     "`lifecycle` → it refuses to close before calculation",
     "`lifecycle` → it closes and then refuses every change with 409",
     "`lifecycle` → it keeps other periods open when one is closed",
-    "`lifecycle` concurrent › close and saving readings never both succeed",
-    "`lifecycle` concurrent › close and importing never both succeed",
-    "`lifecycle` concurrent › parallel calculations are all counted",
-    "`lifecycle` concurrent › a close after racing save and calculate never locks a stale result"
+    "`lifecycle` concurrent heating › close and saving readings never both succeed",
+    "`lifecycle` concurrent heating › close and importing never both succeed",
+    "`lifecycle` concurrent heating › parallel calculations are all counted",
+    "`lifecycle` concurrent heating › a close after racing save and calculate never locks a stale result",
+    "`lifecycle` concurrent cold_water › close and saving readings never both succeed",
+    "`lifecycle` concurrent cold_water › close and importing never both succeed",
+    "`lifecycle` concurrent cold_water › parallel calculations are all counted",
+    "`lifecycle` concurrent cold_water › a close after racing save and calculate never locks a stale result"
   ],
   "ui": [
     "ui › manager logs in",

@@ -1,8 +1,16 @@
 """Reference oracle for heat cost allocation (private). Exact arithmetic with Fractions."""
 from fractions import Fraction as F
-from decimal import Decimal, ROUND_HALF_EVEN, getcontext
 
-getcontext().prec = 50
+
+def fmt(value):
+    """Round nonnegative shares and factors half-up at nine decimal places."""
+    if value is None:
+        return None
+    scale = 10**9
+    digits, remainder = divmod(value.numerator * scale, value.denominator)
+    if 2 * remainder >= value.denominator:
+        digits += 1
+    return f'{digits // scale}.{digits % scale:09d}'
 
 
 def allocate(units, total_cents, pct):
@@ -51,10 +59,6 @@ def allocate(units, total_cents, pct):
     order = sorted(exact, key=lambda i: (-(exact[i] - floors[i]), i))
     for i in order[:missing]:
         floors[i] += 1
-    def fmt(x):
-        if x is None:
-            return None
-        return format((Decimal(x.numerator) / Decimal(x.denominator)).quantize(Decimal('0.000000001'), ROUND_HALF_EVEN), 'f')
     out = []
     for u in units:
         i = u['id']; r = res[i]
