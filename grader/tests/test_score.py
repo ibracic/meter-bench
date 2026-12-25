@@ -1,4 +1,6 @@
 import importlib.util, pathlib, tempfile, unittest, json, xml.etree.ElementTree as ET
+from contextlib import redirect_stdout
+from io import StringIO
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('score',ROOT/'score.py')
 score=importlib.util.module_from_spec(spec);spec.loader.exec_module(score)
@@ -27,7 +29,8 @@ class ScoreTests(unittest.TestCase):
                 if ux=='perfect':ux=(perfect_metrics(),{'judges':[{'valid':True,'mean':5.0},{'valid':True,'mean':5.0}]})
                 if ux[0] is not None:(ud/'ux-metrics.json').write_text(json.dumps(ux[0]))
                 if ux[1] is not None:(ud/'ux-judgement.json').write_text(json.dumps(ux[1]))
-            score.main(p/'hidden.xml',check_rc,p/'out.json',p/'ui.xml',mp,ud)
+            with redirect_stdout(StringIO()):
+                score.main(p/'hidden.xml',check_rc,p/'out.json',p/'ui.xml',mp,ud)
             return json.loads((p/'out.json').read_text())
     def test_complete_passes(self):self.assertTrue(self.card()['accepted'])
     def test_missing_hidden_rejected(self):
@@ -42,9 +45,37 @@ class ScoreTests(unittest.TestCase):
     def test_skipped_is_incomplete(self):
         self.assertFalse(self.card(lambda h,u:ET.SubElement(u[0],'skipped'))['accepted'])
     def test_golden_failures_rejected(self):
-        for fragment in ['it amounts golden','exact workbook scenario 0']:
-            def mutate(h,u):ET.SubElement(next(t for t in h if fragment in t.get('name')),'failure')
-            self.assertFalse(self.card(mutate)['accepted'])
+        for name in ['`calc` → it amounts golden', '`calc` → it shares golden',
+                     '`water` → it exact workbook scenario 0']:
+            with self.subTest(case=name):
+                def mutate(h, u):
+                    ET.SubElement(next(t for t in h if t.get('name') == name), 'failure')
+                card = self.card(mutate)
+                self.assertFalse(card['water_golden_exact' if 'water' in name else 'golden_exact'])
+                self.assertFalse(card['accepted'])
+
+    def test_incomplete_heating_example_is_never_exact(self):
+        for problem in ['missing', 'error', 'skipped', 'duplicate']:
+            with self.subTest(problem=problem):
+                def mutate(h, u):
+                    case = next(t for t in h if t.get('name') == '`calc` → it shares golden')
+                    if problem == 'missing':
+                        h.remove(case)
+                    elif problem == 'duplicate':
+                        ET.SubElement(h, 'testcase', name=case.get('name'))
+                    else:
+                        ET.SubElement(case, problem)
+                card = self.card(mutate)
+                self.assertFalse(card['golden_exact'])
+                self.assertFalse(card['accepted'])
+
+    def test_variant_failure_does_not_invalidate_the_worked_example(self):
+        def mutate(h, u):
+            ET.SubElement(next(t for t in h if t.get('name') == '`calc` → it shares golden_100'), 'failure')
+        card = self.card(mutate)
+        self.assertTrue(card['golden_exact'])
+        self.assertLess(card['functional_score'], 100)
+        self.assertTrue(card['accepted'])
     def test_authorization_failures_block_high_scores(self):
         for fragment in ['`access`','owner filtering and foreign manager isolation']:
             def mutate(h,u):ET.SubElement(next(t for t in h if fragment in t.get('name')),'failure')
@@ -114,6 +145,19 @@ class ScoreTests(unittest.TestCase):
         c=self.card(mutate);self.assertEqual(c['ux']['score'],0.0)
 
 class MutationFailureTests(ScoreTests):
+    def test_instrumentation_failure_requires_retry_without_candidate_penalty(self):
+        for reason in ('setup_failed', 'unknown_failure'):
+            with self.subTest(reason=reason):
+                card = self.card(mutation={'files': ['app/Billing/X.php'], 'failure': reason})
+                self.assertFalse(card['grading_complete'])
+                self.assertFalse(card['accepted'])
+                self.assertFalse(card['mutation_passed'])
+                self.assertEqual(card['penalty'], 0)
+                self.assertEqual(card['defects'], [])
+                self.assertIsNone(card['categories']['test_quality']['score'])
+                for key in ('raw_score', 'hidden_score', 'functional_score'):
+                    self.assertIsNone(card[key])
+
     def test_red_suite_not_rejected_but_penalised(self):
         c=self.card(mutation={'files':['app/Billing/X.php'],'total':0,'score':0.0,'failure':'own_suite_red'})
         self.assertTrue(c['accepted']); self.assertEqual(c['penalty'],3)

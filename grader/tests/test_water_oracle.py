@@ -1,4 +1,10 @@
+import json
+import sys
 import unittest
+from fractions import Fraction
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from water_oracle import allocate
 
 
@@ -7,6 +13,15 @@ def units(values):
 
 
 class WaterTests(unittest.TestCase):
+    def test_workbook_and_edge_fixtures(self):
+        fixtures = Path(__file__).resolve().parents[1] / 'hidden/tests/Hidden'
+        for file in ('water-examples.json', 'water-edges.json'):
+            for index, case in enumerate(json.loads((fixtures / file).read_text())):
+                with self.subTest(file=file, scenario=case.get('name', index)):
+                    cents = int(Fraction(case.get('total_cost', '80.00')) * 100)
+                    rows = allocate(case['readings'], case.get('volume', '80'), cents, case.get('common', True))
+                    self.assertEqual(rows, case['expected'])
+
     def test_all_metered_positive(self):
         rows = allocate(units([10,10,15,25,15]), '80', 8000, True)
         self.assertEqual([r['amount_cents'] for r in rows], [1067,1067,1600,2666,1600])
