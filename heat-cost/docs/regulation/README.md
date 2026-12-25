@@ -66,5 +66,5 @@ Each unit's total heat loss (`heat_loss_w`) is used in exactly one place: the co
 
 - `k` only affects units with readings. Units without readings (Art. 11 and 12) still have a `k`, and it is reported, but it does not change their share.
 - The rulebook speaks of total heat losses in kWh; this app stores W. Since `k` is a ratio between units, the unit of measurement cancels out as long as all units use the same one.
-- In the example, Flat 6 is later lowered to the 300 % cap anyway, so its final amount is the same with or without `k`. Flat 5 shows the effect best because it stays within the limits.
+- Flat 6 reaches the 300 % cap before normalisation in both versions of the example. The correction factors change the other flats’ shares, so the sum used to normalise all shares changes too. Flat 6 pays €305.34 with the example’s factors and €306.10 if every `k` is set to 1.
 - Heat losses come from the energy performance certificate methodology (Art. 15(2)) and are only recalculated after work on the building envelope. In this app they are fixed input data on each unit.
