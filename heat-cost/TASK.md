@@ -60,7 +60,7 @@ The design of the code is up to you. The routes and the page props below are fix
 | `POST /billing-periods/{period}/close` | Close the period. Redirects to the period page. |
 | `GET /billing-periods/{period}` | Inertia page `BillingPeriods/Show`. |
 | `GET /buildings` | Inertia page `Buildings/Index` with prop `buildings`: only the buildings the user may access, each with `id` and `name`. |
-| `GET /buildings/{building}` | Inertia page `Buildings/Show` with prop `units`, each unit with its `id`. |
+| `GET /buildings/{building}` | Inertia page `Buildings/Show` with prop `units`. Each visible unit has its `id` and `label` (the stored string, e.g. `Flat 1`). The browser checks match seeded units by label. |
 
 Unauthenticated requests are redirected to `/login`. Validation errors use Laravel's standard validation responses. Forbidden actions return 403. Changing a closed period (readings, import, calculate, close again) returns 409 and changes nothing.
 

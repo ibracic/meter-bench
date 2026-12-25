@@ -1,10 +1,11 @@
 # heat-cost
 
-A small Laravel + Inertia + React + Mantine + PostgreSQL app used to compare coding agents on the same realistic task: allocating a building's heating costs between its units according to the Slovenian heat cost allocation rulebook.
+A Laravel + Inertia + React + Mantine + PostgreSQL starter for comparing how coding agents allocate a building’s heating and cold-water costs among its units.
 
 - `TASK.md`: the task every agent receives.
 - `AGENTS.md`: instructions shared by all agents.
-- `docs/regulation/`: the regulation and transcribed equations.
+- [Heating](docs/heating.md) and [cold water](docs/cold-water.md) define the two calculations.
+- [Heating equations](docs/regulation/README.md) are transcribed from the Slovenian rulebook. The original PDF and text extraction are omitted.
 - `docs/examples/`: a worked example with expected results.
 
 ## Run
@@ -16,4 +17,4 @@ Requires Docker.
 
 ## Status
 
-Starter kit. The heating allocation feature is intentionally missing.
+Agents implement both allocation workflows. The starter provides the users, buildings and units.

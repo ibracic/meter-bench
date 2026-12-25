@@ -4,7 +4,7 @@ EXEC = $(DC) exec -T app
 .PHONY: up down setup test check fresh shell
 
 up: ## Build, install, migrate, seed and start the app on http://localhost:8000
-	UID=$$(id -u) GID=$$(id -g) $(DC) up -d --build
+	env UID=$$(id -u) GID=$$(id -g) $(DC) up -d --build
 	$(EXEC) composer install --no-interaction
 	$(EXEC) npm ci
 	$(EXEC) npm run build
