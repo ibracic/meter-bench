@@ -3,7 +3,7 @@
 # Mutation-tests the candidate's OWN test suite against its domain code (published rule in TASK.md):
 # PHP files under app/ that are new or changed vs the starter, excluding app/Http, app/Models,
 # app/Policies, app/Providers and app/Console. Uncovered mutants count as surviving (--everything).
-# Writes <out>/mutation.json; fails closed: red own suite, nonzero exit, timeout or garbled output => total 0.
+# Writes <out>/mutation.json. A grader setup failure requires a retry and exits 4.
 set -uo pipefail
 APP="$(cd "$1" && pwd)"; STARTER="$(cd "$2" && pwd)"; OUT="$(mkdir -p "$3" && cd "$3" && pwd)"
 cd "$APP"
@@ -12,12 +12,35 @@ while IFS= read -r f; do
   case "$f" in app/Http/*|app/Models/*|app/Policies/*|app/Providers/*|app/Console/*) continue;; esac
   cmp -s "$f" "$STARTER/$f" || files+=("$f")
 done < <(find app -name '*.php' | sort)
-printf '%s\n' "${files[@]}" > "$OUT/mutation-files.txt"
+# Bash 3.2 treats expanding an empty array under nounset as an error.
 if [ ${#files[@]} -eq 0 ]; then
+  : > "$OUT/mutation-files.txt"
   echo '{"files":[],"total":0,"tested":0,"untested":0,"uncovered":0,"timeout":0,"score":0.0,"note":"no domain files"}' > "$OUT/mutation.json"; exit 0
 fi
-# Coverage driver is installed by the grader, not required from candidates.
-docker compose exec -T -u root app sh -c 'php -m | grep -qi pcov || (apt-get update -qq >/dev/null && apt-get install -y -qq $PHPIZE_DEPS >/dev/null 2>&1; pecl install pcov >/dev/null 2>&1; docker-php-ext-enable pcov >/dev/null)' > "$OUT/pcov.log" 2>&1
+printf '%s\n' "${files[@]}" > "$OUT/mutation-files.txt"
+# Install as root, then verify the driver under the same PHP user and flags as Pest.
+if ! docker compose exec -T -u root app sh -c '
+  php -m | grep -qix pcov || (
+    apt-get update -qq &&
+    apt-get install -y -qq $PHPIZE_DEPS &&
+    pecl install pcov &&
+    docker-php-ext-enable pcov
+  )' > "$OUT/pcov.log" 2>&1 ||
+   ! docker compose exec -T app php -d pcov.enabled=1 -r '
+     if (!extension_loaded("pcov") || !ini_get("pcov.enabled")) {
+         fwrite(STDERR, "PCOV is missing or disabled for the application user.\n");
+         exit(1);
+     }' >> "$OUT/pcov.log" 2>&1; then
+  python3 - "$OUT" <<'PY'
+import json, pathlib, sys
+out = pathlib.Path(sys.argv[1])
+report = dict(files=(out / 'mutation-files.txt').read_text().splitlines(), failure='setup_failed',
+              note='PCOV setup failed. Check pcov.log and retry.')
+(out / 'mutation.json').write_text(json.dumps(report, indent=1))
+print(report['note'], file=sys.stderr)
+PY
+  exit 4
+fi
 # Published rule: the candidate's own suite must be green before mutation counts.
 docker compose exec -T app sh -c 'php artisan test' > "$OUT/mutation-baseline.log" 2>&1; BASE_RC=$?
 echo "mutation baseline rc=$BASE_RC"
