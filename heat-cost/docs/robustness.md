@@ -7,7 +7,7 @@ Part of TASK.md. These rules apply to both calculation types. The grader checks 
 The app runs with several PHP workers (`PHP_CLI_SERVER_WORKERS` in `docker-compose.yml`), so requests for the same period can be processed at the same time. Saving readings, importing, calculating and closing the same period must behave as if they ran one after another:
 
 - Once a close request has succeeded, no later or concurrent request may change the period's readings or store a new calculation. Those requests return 409 and change nothing.
-- A period may only be closed if its latest calculation was made from its current saved readings. A close that runs at the same time as a reading change must not close a stale result.
+- A period may only be closed if its latest calculation was made from its current saved readings. If a change wins the race, the period stays open. For a JSON request to close a stale result, return 400, 409, 412 or 422. Recalculating the saved readings must then allow closing.
 - `calculation_count` equals the number of calculate requests that succeeded.
 
 ## Saved readings and the page
